@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dự đoán World Cup 2026</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f4f6f9;color:#1a1a2e;min-height:100vh}
+.topbar{background:#185FA5;color:#fff;padding:14px 20px;text-align:center}
+.topbar h1{font-size:20px;font-weight:600}
+.topbar p{font-size:13px;opacity:.85;margin-top:2px}
+.tabs{display:flex;background:#fff;border-bottom:1px solid #e0e4ea;overflow-x:auto}
+.tab{flex:1;padding:12px 8px;font-size:14px;text-align:center;cursor:pointer;color:#666;border-bottom:3px solid transparent;white-space:nowrap;min-width:80px;background:none;border-top:none;border-left:none;border-right:none}
+.tab.active{color:#185FA5;border-bottom-color:#185FA5;font-weight:500}
+.panel{display:none;padding:16px;max-width:700px;margin:0 auto}
+.panel.active{display:block}
+.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.07)}
+.card-title{font-size:12px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px}
+select,input[type=text],input[type=number]{width:100%;padding:10px 14px;border:1px solid #d0d7e2;border-radius:8px;font-size:15px;background:#fff;color:#1a1a2e}
+select:focus,input:focus{outline:none;border-color:#185FA5}
+.btn{padding:10px 20px;border-radius:8px;font-size:15px;cursor:pointer;border:1px solid #d0d7e2;background:#fff;color:#1a1a2e;transition:.15s}
+.btn-primary{background:#185FA5;color:#fff;border-color:#185FA5;width:100%;margin-top:8px}
+.btn-primary:hover{background:#0C447C}
+.btn-sm{padding:5px 12px;font-size:13px;width:auto;margin:0}
+.btn-danger{border-color:#A32D2D;color:#A32D2D}
+.match-card{background:#fff;border-radius:12px;padding:14px 16px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.07)}
+.match-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.match-group{font-size:12px;color:#888}
+.badge{display:inline-block;font-size:11px;padding:3px 9px;border-radius:20px;font-weight:500}
+.badge-open{background:#EAF3DE;color:#3B6D11}
+.badge-closed{background:#FCEBEB;color:#A32D2D}
+.badge-soon{background:#FAEEDA;color:#854F0B}
+.badge-result{background:#E6F1FB;color:#185FA5}
+.teams-row{display:flex;align-items:center;gap:8px}
+.team{flex:1;text-align:center;font-size:15px;font-weight:500}
+.score-wrap{display:flex;align-items:center;gap:6px}
+.score-wrap input{width:56px;text-align:center;font-size:18px;font-weight:600;padding:8px 4px}
+.sep{color:#aaa;font-size:16px}
+.day-label{font-size:13px;font-weight:600;color:#185FA5;margin:16px 0 8px;padding-left:2px}
+.rank-table{width:100%;border-collapse:collapse;font-size:14px}
+.rank-table th{font-size:12px;color:#888;text-align:left;padding:8px;border-bottom:1px solid #eee;font-weight:500}
+.rank-table td{padding:10px 8px;border-bottom:1px solid #f0f0f0}
+.rank-table tr:last-child td{border:none}
+.rank-1 td{background:#fffbf0}
+.rank-medal{font-size:16px;margin-right:4px}
+.score-neg{color:#A32D2D;font-weight:500}
+.score-zero{color:#888}
+.summary-picks{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.pick{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px}
+.pick-correct{background:#EAF3DE;color:#3B6D11}
+.pick-wrong{background:#FCEBEB;color:#A32D2D}
+.pick-pending{background:#f0f2f5;color:#666}
+.alert{padding:12px 16px;border-radius:8px;font-size:14px;margin-bottom:12px;display:none}
+.alert.show{display:block}
+.alert-success{background:#EAF3DE;color:#3B6D11}
+.alert-error{background:#FCEBEB;color:#A32D2D}
+.loading{text-align:center;padding:2rem;color:#888;font-size:14px}
+.spinner{width:32px;height:32px;border:3px solid #e0e4ea;border-top-color:#185FA5;border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 8px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty{text-align:center;padding:2rem;color:#aaa;font-size:14px}
+.result-row{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.result-label{font-size:13px;color:#888;white-space:nowrap}
+.admin-note{font-size:13px;color:#888;background:#f8f9fb;border-radius:8px;padding:10px 14px;margin-bottom:12px;line-height:1.6}
+.saved-indicator{font-size:12px;color:#3B6D11;margin-left:6px;display:none}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>⚽ Dự đoán World Cup 2026</h1>
+  <p>Đoán đúng = 0 điểm &nbsp;·&nbsp; Đoán sai = −20,000 điểm</p>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('vote')">Bình chọn</button>
+  <button class="tab" onclick="switchTab('summary')">Tổng hợp</button>
+  <button class="tab" onclick="switchTab('ranking')">Xếp hạng</button>
+  <button class="tab" onclick="switchTab('admin')">Quản lý</button>
+</div>
+
+<!-- VOTE -->
+<div id="panel-vote" class="panel active">
+  <div id="vote-loading" class="loading"><div class="spinner"></div>Đang tải dữ liệu...</div>
+  <div id="vote-content" style="display:none">
+    <div id="vote-alert" class="alert"></div>
+    <div class="card">
+      <div class="card-title">Bạn là ai?</div>
+      <select id="voter-select"><option value="">-- Chọn tên của bạn --</option></select>
+    </div>
+    <div id="vote-days"></div>
+    <button class="btn btn-primary" onclick="submitAllVotes()">💾 Gửi tất cả dự đoán</button>
+  </div>
+</div>
+
+<!-- SUMMARY -->
+<div id="panel-summary" class="panel">
+  <div id="summary-loading" class="loading"><div class="spinner"></div>Đang tải...</div>
+  <div id="summary-content" style="display:none"></div>
+</div>
+
+<!-- RANKING -->
+<div id="panel-ranking" class="panel">
+  <div id="ranking-loading" class="loading"><div class="spinner"></div>Đang tính điểm...</div>
+  <div id="ranking-content" style="display:none"></div>
+</div>
+
+<!-- ADMIN -->
+<div id="panel-admin" class="panel">
+  <div id="admin-loading" class="loading"><div class="spinner"></div>Đang tải...</div>
+  <div id="admin-content" style="display:none">
+    <div class="admin-note">
+      🔒 Mục này dành cho người quản lý.<br>
+      Nhập kết quả thực tế sau mỗi trận để hệ thống tự tính điểm.
+    </div>
+    <div class="card">
+      <div class="card-title">Cập nhật kết quả thực tế</div>
+      <div id="admin-matches"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  🔧 DÁN URL APPS SCRIPT CỦA BẠN VÀO ĐÂY
+// ============================================================
+const API_URL = "https://script.google.com/macros/s/AKfycbyVURd9aY7xsTlh7IK_ZP9ycMz7Sd_mXdWIt_h00BH2wrwW_tXefBiCwLYl6JKVQi-zUQ/exec";
+// ============================================================
+
+let appData = { players:[], matches:[], results:{}, votes:{} };
+let pendingVotes = {};
+
+async function fetchData() {
+  const res = await fetch(API_URL + "?action=getData");
+  const json = await res.json();
+  appData = json;
+}
+
+async function post(body) {
+  const res = await fetch(API_URL, {
+    method:"POST",
+    body: JSON.stringify(body)
+  });
+  return res.json();
+}
+
+function fmt(n) { return n.toLocaleString('vi-VN'); }
+
+function getOutcome(h, a) {
+  if (h > a) return 'home';
+  if (a > h) return 'away';
+  return 'draw';
+}
+
+function isOpen(match) {
+  const dt = new Date(match.date + 'T' + match.time + ':00');
+  return new Date() < new Date(dt.getTime() - 30*60*1000);
+}
+
+function getStatus(match) {
+  const dt = new Date(match.date + 'T' + match.time + ':00');
+  const cutoff = new Date(dt.getTime() - 30*60*1000);
+  const now = new Date();
+  if (now >= cutoff) return {open:false, label:'Đã đóng', cls:'badge-closed'};
+  const diff = Math.round((cutoff-now)/60000);
+  if (diff < 60) return {open:true, label:`Còn ${diff} phút`, cls:'badge-soon'};
+  return {open:true, label:'Đang mở', cls:'badge-open'};
+}
+
+function fmtDate(d) {
+  const [y,m,day] = d.split('-');
+  return `Thứ ${getDOW(d)}, ${day}/${m}/${y}`;
+}
+
+function getDOW(d) {
+  const days = ['CN','2','3','4','5','6','7'];
+  return days[new Date(d).getDay()];
+}
+
+function groupByDate(matches) {
+  const g = {};
+  matches.forEach(m => { if(!g[m.date]) g[m.date]=[]; g[m.date].push(m); });
+  return g;
+}
+
+// ---- VOTE ----
+function renderVote() {
+  const sel = document.getElementById('voter-select');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">-- Chọn tên của bạn --</option>';
+  appData.players.forEach(n => {
+    const o = document.createElement('option');
+    o.value = n; o.textContent = n;
+    if (n===cur) o.selected=true;
+    sel.appendChild(o);
+  });
+
+  const byDate = groupByDate(appData.matches);
+  const dates = Object.keys(byDate).sort();
+  let html = '';
+  dates.forEach(date => {
+    html += `<div class="day-label">📅 ${fmtDate(date)}</div>`;
+    byDate[date].forEach(m => {
+      const st = getStatus(m);
+      const pv = pendingVotes[m.id] || (appData.votes[sel.value] && appData.votes[sel.value][m.id]) || {home:0,away:0};
+      html += `<div class="match-card">
+        <div class="match-meta">
+          <span class="match-group">${m.group} · ${m.time}</span>
+          <span class="badge ${st.cls}">${st.label}</span>
+        </div>
+        <div class="teams-row">
+          <div class="team">${m.home}</div>
+          <div class="score-wrap">
+            <input type="number" id="vh${m.id}" min="0" max="20" value="${pv.home}" ${!st.open?'disabled':''} onchange="markPending(${m.id})">
+            <span class="sep">–</span>
+            <input type="number" id="va${m.id}" min="0" max="20" value="${pv.away}" ${!st.open?'disabled':''} onchange="markPending(${m.id})">
+          </div>
+          <div class="team">${m.away}</div>
+        </div>
+        ${!st.open?'<p style="font-size:12px;color:#aaa;text-align:center;margin-top:8px">⏱ Hết thời gian bình chọn</p>':''}
+      </div>`;
+    });
+  });
+  document.getElementById('vote-days').innerHTML = html || '<div class="empty">Chưa có trận đấu nào.</div>';
+}
+
+function markPending(matchId) {
+  pendingVotes[matchId] = true;
+}
+
+async function submitAllVotes() {
+  const name = document.getElementById('voter-select').value;
+  const alert = document.getElementById('vote-alert');
+  if (!name) { showAlert(alert,'error','Vui lòng chọn tên của bạn!'); return; }
+
+  const openMatches = appData.matches.filter(m => isOpen(m));
+  if (!openMatches.length) { showAlert(alert,'error','Không có trận nào đang mở.'); return; }
+
+  const btn = document.querySelector('#panel-vote .btn-primary');
+  btn.textContent = '⏳ Đang lưu...'; btn.disabled = true;
+
+  let ok = 0;
+  for (const m of openMatches) {
+    const h = parseInt(document.getElementById('vh'+m.id).value)||0;
+    const a = parseInt(document.getElementById('va'+m.id).value)||0;
+    const res = await post({action:'saveVote', name, matchId:m.id, homeScore:h, awayScore:a});
+    if (res.ok) ok++;
+  }
+  btn.textContent = '💾 Gửi tất cả dự đoán'; btn.disabled = false;
+  showAlert(alert,'success',`✅ Đã lưu dự đoán cho ${ok} trận!`);
+  await fetchData();
+}
+
+// ---- SUMMARY ----
+function renderSummary() {
+  const byDate = groupByDate(appData.matches);
+  const dates = Object.keys(byDate).sort();
+  let html = '';
+  dates.forEach(date => {
+    html += `<div class="day-label">📅 ${fmtDate(date)}</div>`;
+    byDate[date].forEach(m => {
+      const res = appData.results[m.id];
+      let resultBadge = '';
+      if (res) {
+        const label = res.outcome==='home'?m.home+' thắng':res.outcome==='away'?m.away+' thắng':'Hòa';
+        resultBadge = `<span class="badge badge-result">KQ: ${res.home}–${res.away} · ${label}</span>`;
+      }
+      const voters = appData.players.filter(n => appData.votes[n] && appData.votes[n][m.id]);
+      let picksHtml = '';
+      voters.forEach(n => {
+        const v = appData.votes[n][m.id];
+        let cls = 'pick-pending', note = '';
+        if (res) {
+          const correct = v.outcome === res.outcome;
+          cls = correct ? 'pick-correct' : 'pick-wrong';
+          note = correct ? ' ✓' : ' ✗';
+        }
+        picksHtml += `<span class="pick ${cls}">${n}: ${v.home}–${v.away}${note}</span>`;
+      });
+      html += `<div class="match-card">
+        <div class="match-meta">
+          <span style="font-size:15px;font-weight:500">${m.home} vs ${m.away}</span>
+          ${resultBadge}
+        </div>
+        <div class="summary-picks">${picksHtml || '<span style="font-size:13px;color:#aaa">Chưa có dự đoán</span>'}</div>
+      </div>`;
+    });
+  });
+  document.getElementById('summary-content').innerHTML = html || '<div class="empty">Chưa có dữ liệu.</div>';
+}
+
+// ---- RANKING ----
+function renderRanking() {
+  const scores = {};
+  appData.players.forEach(n => scores[n] = 0);
+  appData.matches.forEach(m => {
+    const res = appData.results[m.id];
+    if (!res) return;
+    appData.players.forEach(n => {
+      const v = appData.votes[n] && appData.votes[n][m.id];
+      if (!v) return;
+      if (v.outcome !== res.outcome) scores[n] -= 20000;
+    });
+  });
+  const sorted = Object.entries(scores).sort((a,b)=>b[1]-a[1]);
+  const medals = ['🥇','🥈','🥉'];
+  let html = `<div class="card"><div class="card-title">Bảng xếp hạng</div>
+  <table class="rank-table">
+    <thead><tr><th>#</th><th>Tên</th><th style="text-align:right">Điểm</th><th style="text-align:right">Đã đoán</th></tr></thead>
+    <tbody>`;
+  sorted.forEach(([name, score], i) => {
+    const picked = appData.matches.filter(m => appData.votes[name] && appData.votes[name][m.id]).length;
+    const medal = medals[i] || '';
+    const scoreCls = score < 0 ? 'score-neg' : 'score-zero';
+    html += `<tr class="${i===0?'rank-1':''}">
+      <td><span class="rank-medal">${medal}</span>${i+1}</td>
+      <td>${name}</td>
+      <td style="text-align:right" class="${scoreCls}">${fmt(score)}</td>
+      <td style="text-align:right;color:#aaa">${picked}/${appData.matches.length}</td>
+    </tr>`;
+  });
+  html += '</tbody></table></div>';
+  document.getElementById('ranking-content').innerHTML = html;
+}
+
+// ---- ADMIN ----
+function renderAdmin() {
+  let html = '';
+  appData.matches.forEach(m => {
+    const res = appData.results[m.id];
+    html += `<div style="border-bottom:1px solid #f0f0f0;padding:12px 0">
+      <div style="font-size:14px;font-weight:500">${m.home} vs ${m.away}</div>
+      <div style="font-size:12px;color:#888;margin-bottom:8px">${m.group} · ${fmtDate(m.date)} ${m.time}</div>
+      ${res ? `<span class="badge badge-result" style="margin-bottom:8px">Đã có KQ: ${res.home}–${res.away}</span>` : ''}
+      <div class="result-row">
+        <span class="result-label">Kết quả:</span>
+        <input type="number" id="rh${m.id}" min="0" max="20" value="${res?res.home:0}" style="width:60px">
+        <span style="color:#aaa">–</span>
+        <input type="number" id="ra${m.id}" min="0" max="20" value="${res?res.away:0}" style="width:60px">
+        <button class="btn btn-primary btn-sm" onclick="saveResult(${m.id})">Lưu</button>
+        <span id="saved${m.id}" class="saved-indicator">✓ Đã lưu</span>
+      </div>
+    </div>`;
+  });
+  document.getElementById('admin-matches').innerHTML = html || '<div class="empty">Chưa có trận đấu.</div>';
+}
+
+async function saveResult(matchId) {
+  const h = parseInt(document.getElementById('rh'+matchId).value)||0;
+  const a = parseInt(document.getElementById('ra'+matchId).value)||0;
+  const res = await post({action:'saveResult', matchId, homeScore:h, awayScore:a});
+  if (res.ok) {
+    const ind = document.getElementById('saved'+matchId);
+    ind.style.display = 'inline';
+    setTimeout(()=>ind.style.display='none', 2000);
+    await fetchData();
+    renderAdmin();
+  }
+}
+
+// ---- HELPERS ----
+function showAlert(el, type, msg) {
+  el.className = 'alert show alert-' + (type==='error'?'error':'success');
+  el.textContent = msg;
+  setTimeout(()=>el.classList.remove('show'), 4000);
+}
+
+async function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  const tabs = ['vote','summary','ranking','admin'];
+  document.querySelectorAll('.tab')[tabs.indexOf(tab)].classList.add('active');
+  document.getElementById('panel-'+tab).classList.add('active');
+
+  const loading = document.getElementById(tab+'-loading');
+  const content = document.getElementById(tab+'-content');
+  loading.style.display = 'block'; content.style.display = 'none';
+  await fetchData();
+  loading.style.display = 'none'; content.style.display = 'block';
+
+  if (tab==='vote')    renderVote();
+  if (tab==='summary') renderSummary();
+  if (tab==='ranking') renderRanking();
+  if (tab==='admin')   renderAdmin();
+}
+
+// ---- INIT ----
+(async () => {
+  if (API_URL === "https://script.google.com/macros/s/AKfycbyVURd9aY7xsTlh7IK_ZP9ycMz7Sd_mXdWIt_h00BH2wrwW_tXefBiCwLYl6JKVQi-zUQ/exec") {
+    document.getElementById('vote-loading').innerHTML =
+      '<div style="text-align:center;padding:2rem;color:#A32D2D">⚠️ Chưa cấu hình API URL.<br><small>Xem hướng dẫn trong file Code.gs</small></div>';
+    return;
+  }
+  try {
+    await fetchData();
+    document.getElementById('vote-loading').style.display = 'none';
+    document.getElementById('vote-content').style.display = 'block';
+    renderVote();
+  } catch(e) {
+    document.getElementById('vote-loading').innerHTML =
+      '<div style="text-align:center;padding:2rem;color:#A32D2D">❌ Không kết nối được server.<br><small>Kiểm tra lại API URL</small></div>';
+  }
+})();
+</script>
+</body>
+</html>
